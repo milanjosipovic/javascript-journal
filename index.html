@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#f7f4ee" id="themeColorMeta" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>JavaScript Journal — A Digital Garden for Scrimba</title>
+  <meta name="description" content="A calm, personal Digital Garden journal for capturing JavaScript functions, syntax, parameters, return values, and insights while learning at Scrimba." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="page-shell">
+    <!-- Top Header -->
+    <header class="site-header">
+      <div class="header-inner">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 21V11" />
+              <path d="M12 13C12 8.5 8.5 5.5 4 5.5C4 10 7 13 12 13Z" />
+              <path d="M12 11C12 6.8 15.2 4 20 4C20 8.5 16.8 11 12 11Z" />
+            </svg>
+          </span>
+          <div>
+            <h1 class="brand-title">JavaScript Journal</h1>
+            <p class="brand-subtitle">A calm digital garden for Scrimba notes</p>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <div class="menu-wrapper">
+            <button type="button" class="btn btn-ghost" id="dataMenuBtn" aria-haspopup="true" aria-expanded="false" title="Backup and export notes">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+              <span>Garden Data</span>
+            </button>
+            <div class="dropdown-menu" id="dataMenu" role="menu" hidden>
+              <button type="button" class="dropdown-item" id="exportJsonBtn" role="menuitem">
+                <span>Export Backup (JSON)</span>
+                <small>Save all entries to a file</small>
+              </button>
+              <button type="button" class="dropdown-item" id="importJsonBtn" role="menuitem">
+                <span>Import Backup (JSON)</span>
+                <small>Restore or merge entries</small>
+              </button>
+              <button type="button" class="dropdown-item" id="exportMdBtn" role="menuitem">
+                <span>Export Garden (Markdown)</span>
+                <small>Readable .md file for docs</small>
+              </button>
+            </div>
+            <input type="file" id="importFileInput" accept=".json,application/json" hidden />
+          </div>
+
+          <button type="button" class="btn btn-icon" id="themeToggleBtn" aria-label="Toggle color theme" title="Switch light / evening theme">
+            <svg class="icon-sun" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+            </svg>
+            <svg class="icon-moon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+            </svg>
+          </button>
+
+          <button type="button" class="btn btn-primary" id="newEntryBtn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="12" y1="5" x2="12" y2="19" />
+              <line x1="5" y1="12" x2="19" y2="12" />
+            </svg>
+            <span>Plant Entry</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Garden Area -->
+    <main class="garden-main">
+      <!-- Quiet Garden Stats & Stage Filters -->
+      <section class="garden-controls" aria-label="Filter and search journal">
+        <div class="stage-strip" role="tablist" aria-label="Filter by growth stage">
+          <button type="button" class="stage-pill is-active" data-stage="all" role="tab" aria-selected="true">
+            <span class="stage-label">All Notes</span>
+            <span class="stage-count" id="countAll">0</span>
+          </button>
+          <button type="button" class="stage-pill" data-stage="seedling" role="tab" aria-selected="false">
+            <span class="stage-icon" aria-hidden="true">🌱</span>
+            <span class="stage-label">Seedling</span>
+            <span class="stage-count" id="countSeedling">0</span>
+          </button>
+          <button type="button" class="stage-pill" data-stage="budding" role="tab" aria-selected="false">
+            <span class="stage-icon" aria-hidden="true">🌿</span>
+            <span class="stage-label">Budding</span>
+            <span class="stage-count" id="countBudding">0</span>
+          </button>
+          <button type="button" class="stage-pill" data-stage="evergreen" role="tab" aria-selected="false">
+            <span class="stage-icon" aria-hidden="true">🌳</span>
+            <span class="stage-label">Evergreen</span>
+            <span class="stage-count" id="countEvergreen">0</span>
+          </button>
+        </div>
+
+        <div class="filter-bar">
+          <label class="search-field">
+            <span class="sr-only">Search entries</span>
+            <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+            <input type="search" id="searchInput" placeholder="Search functions, params, tags… (/)" autocomplete="off" />
+          </label>
+
+          <div class="select-group">
+            <label class="sr-only" for="categoryFilter">Filter by category</label>
+            <select id="categoryFilter" class="select-input">
+              <option value="all">All Categories</option>
+              <option value="Array Methods">Array Methods</option>
+              <option value="String Methods">String Methods</option>
+              <option value="DOM & Events">DOM &amp; Events</option>
+              <option value="Functions & Scope">Functions &amp; Scope</option>
+              <option value="Objects & Maps">Objects &amp; Maps</option>
+              <option value="Async & Fetch">Async &amp; Fetch</option>
+              <option value="Numbers & Math">Numbers &amp; Math</option>
+              <option value="Control Flow">Control Flow</option>
+              <option value="Operators & Syntax">Operators &amp; Syntax</option>
+              <option value="Browser APIs">Browser APIs</option>
+              <option value="General JS">General JS</option>
+            </select>
+
+            <label class="sr-only" for="sortSelect">Sort entries</label>
+            <select id="sortSelect" class="select-input">
+              <option value="updated">Recently tended</option>
+              <option value="created">Recently planted</option>
+              <option value="name">Name (A–Z)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Tag Cloud (shown when tags exist) -->
+        <div class="tag-strip" id="tagStrip" hidden></div>
+      </section>
+
+      <!-- Cloud Sync Notice (only shown if Firestore rules block access) -->
+      <div class="sync-alert" id="syncAlert" role="alert" hidden></div>
+
+      <!-- Empty State (Initial Empty Garden) -->
+      <section class="empty-state" id="emptyState" aria-live="polite">
+        <div class="empty-illustration" aria-hidden="true">
+          <svg width="72" height="72" viewBox="0 0 72 72" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M16 56h40" stroke-opacity="0.35" />
+            <path d="M36 56V32" />
+            <path d="M36 39C36 28 27 22 17 22C17 32 25 39 36 39Z" fill="currentColor" fill-opacity="0.08" />
+            <path d="M36 33C36 23 44 17 55 17C55 27 47 33 36 33Z" fill="currentColor" fill-opacity="0.08" />
+            <circle cx="36" cy="14" r="2.2" fill="currentColor" fill-opacity="0.35" stroke="none" />
+          </svg>
+        </div>
+        <h2 class="empty-title">Your JavaScript garden is ready to be planted.</h2>
+        <p class="empty-description">
+          Capture functions, parameters, return values, syntax examples, and gotchas as you learn at Scrimba.
+          Start notes as <strong>🌱 Seedlings</strong> and tend them until they become <strong>🌳 Evergreen</strong>.
+        </p>
+        <div class="empty-actions">
+          <button type="button" class="btn btn-primary btn-lg" id="emptyNewEntryBtn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="12" y1="5" x2="12" y2="19" />
+              <line x1="5" y1="12" x2="19" y2="12" />
+            </svg>
+            <span>Plant Your First Entry</span>
+          </button>
+          <button type="button" class="btn btn-subtle" id="seedExampleBtn">
+            Preview with a sample entry
+          </button>
+        </div>
+        <div class="field-preview-pills" aria-label="Included entry fields">
+          <span>Function name</span>
+          <span>Input parameters</span>
+          <span>Return value</span>
+          <span>Syntax &amp; example</span>
+          <span>Mutates / side effects</span>
+          <span>Gotchas</span>
+          <span>Scrimba lesson</span>
+          <span>Related notes</span>
+        </div>
+      </section>
+
+      <!-- Filtered Empty State (No search matches) -->
+      <section class="empty-state empty-state-compact" id="noMatchesState" hidden>
+        <h2 class="empty-title">No notes match this filter.</h2>
+        <p class="empty-description">Try a different search term or clear your active filters.</p>
+        <button type="button" class="btn btn-subtle" id="clearFiltersBtn">Reset filters</button>
+      </section>
+
+      <!-- Entries Grid -->
+      <section class="garden-grid" id="gardenGrid" aria-label="Journal entries" hidden></section>
+    </main>
+
+    <!-- Quiet Footer -->
+    <footer class="site-footer">
+      <div class="footer-sync-row">
+        <span class="sync-pill" id="syncStatus" data-state="connecting" aria-live="polite">
+          <span class="sync-dot" aria-hidden="true"></span>
+          <span class="sync-text">Connecting to Firebase…</span>
+        </span>
+      </div>
+      <p class="footer-desktop-hint">
+        Press <kbd>N</kbd> to plant a note · Press <kbd>/</kbd> to search
+      </p>
+      <p class="footer-mobile-hint">
+        Export backups anytime from Garden Data
+      </p>
+    </footer>
+
+    <!-- Mobile Floating Action Button (thumb-friendly) -->
+    <button type="button" class="mobile-fab" id="mobileFabBtn" aria-label="Plant a new entry">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <line x1="12" y1="5" x2="12" y2="19" />
+        <line x1="5" y1="12" x2="19" y2="12" />
+      </svg>
+      <span>Plant</span>
+    </button>
+  </div>
+
+  <!-- Reading Drawer / Detail Overlay -->
+  <div class="overlay" id="readerOverlay" hidden>
+    <article class="drawer reader-drawer" role="dialog" aria-modal="true" aria-labelledby="readerTitle">
+      <div class="drawer-header">
+        <div class="reader-meta-top" id="readerBadges"></div>
+        <div class="drawer-header-actions">
+          <button type="button" class="btn btn-ghost btn-sm" id="copyMdEntryBtn" title="Copy this note as Markdown">
+            Copy Markdown
+          </button>
+          <button type="button" class="btn btn-subtle btn-sm" id="editEntryBtn">Edit</button>
+          <button type="button" class="btn btn-icon" id="closeReaderBtn" aria-label="Close note">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
+          </button>
+        </div>
+      </div>
+      <div class="drawer-body" id="readerContent"></div>
+      <div class="drawer-footer">
+        <div class="tending-dates" id="readerDates"></div>
+        <button type="button" class="btn btn-danger-ghost btn-sm" id="deleteEntryBtn">Delete entry</button>
+      </div>
+    </article>
+  </div>
+
+  <!-- Entry Editor Modal / Drawer -->
+  <div class="overlay" id="editorOverlay" hidden>
+    <div class="drawer editor-drawer" role="dialog" aria-modal="true" aria-labelledby="editorHeading">
+      <div class="drawer-header">
+        <div>
+          <h2 class="drawer-title" id="editorHeading">Plant a New Entry</h2>
+          <p class="drawer-subtitle">Fill in what you know today — you can always tend and refine it later.</p>
+        </div>
+        <button type="button" class="btn btn-icon" id="closeEditorBtn" aria-label="Close editor">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Quick Section Jump Bar (helpful on mobile) -->
+      <nav class="editor-jump-bar" aria-label="Jump to form section">
+        <button type="button" class="jump-pill is-active" data-jump-target="secConcept">Concept</button>
+        <button type="button" class="jump-pill" data-jump-target="secParams">Params &amp; Return</button>
+        <button type="button" class="jump-pill" data-jump-target="secCode">Code</button>
+        <button type="button" class="jump-pill" data-jump-target="secNotes">Notes</button>
+        <button type="button" class="jump-pill" data-jump-target="secLinks">Links</button>
+      </nav>
+
+      <form id="entryForm" class="drawer-body editor-form" novalidate>
+        <input type="hidden" id="entryId" />
+
+        <!-- Section 1: Identity -->
+        <fieldset class="form-section" id="secConcept">
+          <legend class="section-legend">1. Concept &amp; Growth Stage</legend>
+
+          <div class="form-row form-row-2">
+            <div class="form-field">
+              <label for="entryName">Function / Method Name <span class="required-mark">*</span></label>
+              <input type="text" id="entryName" name="name" class="input mono-input" placeholder="e.g., Array.prototype.map()" autocapitalize="off" autocorrect="off" spellcheck="false" required />
+              <span class="field-error" id="nameError" hidden>Please give this entry a function or concept name.</span>
+            </div>
+
+            <div class="form-field">
+              <label for="entryCategory">Category</label>
+              <select id="entryCategory" name="category" class="input">
+                <option value="Array Methods">Array Methods</option>
+                <option value="String Methods">String Methods</option>
+                <option value="DOM & Events">DOM &amp; Events</option>
+                <option value="Functions & Scope">Functions &amp; Scope</option>
+                <option value="Objects & Maps">Objects &amp; Maps</option>
+                <option value="Async & Fetch">Async &amp; Fetch</option>
+                <option value="Numbers & Math">Numbers &amp; Math</option>
+                <option value="Control Flow">Control Flow</option>
+                <option value="Operators & Syntax">Operators &amp; Syntax</option>
+                <option value="Browser APIs">Browser APIs</option>
+                <option value="General JS">General JS</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-field">
+            <span class="field-label">Growth Stage</span>
+            <div class="stage-radio-group" role="radiogroup" aria-label="Growth stage">
+              <label class="stage-radio">
+                <input type="radio" name="stage" value="seedling" checked />
+                <span class="stage-radio-card">
+                  <strong>🌱 Seedling</strong>
+                  <small>First encounter / rough note</small>
+                </span>
+              </label>
+              <label class="stage-radio">
+                <input type="radio" name="stage" value="budding" />
+                <span class="stage-radio-card">
+                  <strong>🌿 Budding</strong>
+                  <small>Practiced in a Scrimba exercise</small>
+                </span>
+              </label>
+              <label class="stage-radio">
+                <input type="radio" name="stage" value="evergreen" />
+                <span class="stage-radio-card">
+                  <strong>🌳 Evergreen</strong>
+                  <small>Solid mental model</small>
+                </span>
+              </label>
+            </div>
+          </div>
+
+          <div class="form-field">
+            <label for="entrySummary">In One Sentence (What does it do?)</label>
+            <input type="text" id="entrySummary" name="summary" class="input" placeholder="e.g., Creates a new array by transforming every element with a callback function." />
+          </div>
+        </fieldset>
+
+        <!-- Section 2: Inputs & Return -->
+        <fieldset class="form-section" id="secParams">
+          <legend class="section-legend">2. Input Parameters &amp; Return Value</legend>
+
+          <div class="form-field">
+            <div class="label-with-action">
+              <label>Input Parameters</label>
+              <button type="button" class="btn btn-ghost btn-xs" id="addParamBtn">+ Add parameter</button>
+            </div>
+            <div class="params-list" id="paramsList"></div>
+            <p class="field-hint">List each argument the function accepts, its expected type, whether it's optional, and what it controls.</p>
+          </div>
+
+          <div class="form-row form-row-2">
+            <div class="form-field">
+              <label for="entryReturnType">Return Type</label>
+              <input type="text" id="entryReturnType" name="returnType" class="input mono-input" list="returnTypeSuggestions" placeholder="e.g., Array, boolean, undefined" autocapitalize="off" autocorrect="off" spellcheck="false" />
+              <datalist id="returnTypeSuggestions">
+                <option value="Array"></option>
+                <option value="string"></option>
+                <option value="number"></option>
+                <option value="boolean"></option>
+                <option value="Object"></option>
+                <option value="undefined (void)"></option>
+                <option value="Promise"></option>
+                <option value="Element | null"></option>
+                <option value="NodeList"></option>
+                <option value="Function"></option>
+                <option value="any"></option>
+              </datalist>
+            </div>
+
+            <div class="form-field">
+              <label for="entryMutation">Mutates Original / Side Effects</label>
+              <select id="entryMutation" name="mutation" class="input">
+                <option value="pure">Pure — does not mutate original</option>
+                <option value="mutates">Mutates original value in place</option>
+                <option value="side-effect">Side effect (DOM, storage, network)</option>
+                <option value="na">Not applicable</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-field">
+            <label for="entryReturnDesc">What It Returns</label>
+            <textarea id="entryReturnDesc" name="returnDesc" class="input textarea-sm" rows="2" placeholder="Describe the returned value (including what it returns when nothing matches or fails)."></textarea>
+          </div>
+        </fieldset>
+
+        <!-- Section 3: Syntax & Example -->
+        <fieldset class="form-section" id="secCode">
+          <legend class="section-legend">3. Syntax &amp; Working Example</legend>
+
+          <div class="form-field">
+            <label for="entrySyntax">Syntax Signature (optional)</label>
+            <input type="text" id="entrySyntax" name="syntax" class="input mono-input" placeholder="e.g., array.map((element, index, array) => newValue)" autocapitalize="off" autocorrect="off" spellcheck="false" />
+          </div>
+
+          <div class="form-field">
+            <label for="entryExample">Code Example</label>
+            <div class="code-quickbar" id="codeQuickbar" aria-label="Insert JavaScript syntax snippets">
+              <button type="button" class="quick-key" data-insert="const ">const</button>
+              <button type="button" class="quick-key" data-insert="() => {}" data-cursor="-1">() =&gt; {}</button>
+              <button type="button" class="quick-key" data-insert="()" data-cursor="-1">( )</button>
+              <button type="button" class="quick-key" data-insert="{}" data-cursor="-1">{ }</button>
+              <button type="button" class="quick-key" data-insert="[]" data-cursor="-1">[ ]</button>
+              <button type="button" class="quick-key" data-insert="``" data-cursor="-1">` `</button>
+              <button type="button" class="quick-key" data-insert=" === ">===</button>
+              <button type="button" class="quick-key" data-insert="return ">return</button>
+              <button type="button" class="quick-key" data-insert="console.log()" data-cursor="-1">log()</button>
+              <button type="button" class="quick-key" data-insert="  ">⇥ 2sp</button>
+            </div>
+            <textarea id="entryExample" name="example" class="input code-textarea" rows="6" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="const prices = [10, 20, 30];&#10;const doubled = prices.map(price => price * 2);&#10;console.log(doubled); // [20, 40, 60]"></textarea>
+            <p class="field-hint">Tap quick keys above on mobile, or press <kbd>Tab</kbd> on desktop to indent.</p>
+          </div>
+
+          <div class="form-field">
+            <label for="entryOutput">Expected Output (optional)</label>
+            <input type="text" id="entryOutput" name="output" class="input mono-input" placeholder="e.g., [20, 40, 60]" autocapitalize="off" autocorrect="off" spellcheck="false" />
+          </div>
+        </fieldset>
+
+        <!-- Section 4: Reflections & Gotchas -->
+        <fieldset class="form-section" id="secNotes">
+          <legend class="section-legend">4. Mental Model, Gotchas &amp; Reflections</legend>
+
+          <div class="form-field">
+            <label for="entryGotchas">Common Gotchas &amp; Edge Cases</label>
+            <textarea id="entryGotchas" name="gotchas" class="input" rows="3" placeholder="What could trip you up? E.g., forgetting the return keyword with curly braces, or mutating the original array."></textarea>
+          </div>
+
+          <div class="form-field">
+            <label for="entryNotes">Personal Notes &amp; When to Reach for This</label>
+            <textarea id="entryNotes" name="notes" class="input" rows="3" placeholder="Your own explanation, analogies, or real UI patterns where this shines."></textarea>
+          </div>
+        </fieldset>
+
+        <!-- Section 5: Garden Links & Source -->
+        <fieldset class="form-section" id="secLinks">
+          <legend class="section-legend">5. Scrimba Source &amp; Garden Connections</legend>
+
+          <div class="form-row form-row-2">
+            <div class="form-field">
+              <label for="entryScrimba">Scrimba Module / Lesson</label>
+              <input type="text" id="entryScrimba" name="scrimbaModule" class="input" placeholder="e.g., Learn JavaScript — Build a Chrome Extension" />
+            </div>
+
+            <div class="form-field">
+              <label for="entryScrimbaUrl">Scrimba Lesson URL (optional)</label>
+              <input type="url" id="entryScrimbaUrl" name="scrimbaUrl" class="input" placeholder="https://scrimba.com/..." />
+            </div>
+          </div>
+
+          <div class="form-row form-row-2">
+            <div class="form-field">
+              <label for="entryMdnUrl">MDN / Reference URL (optional)</label>
+              <input type="url" id="entryMdnUrl" name="mdnUrl" class="input" placeholder="https://developer.mozilla.org/..." />
+            </div>
+
+            <div class="form-field">
+              <label for="entryTags">Tags (comma-separated)</label>
+              <input type="text" id="entryTags" name="tags" class="input" placeholder="e.g., arrays, functional, es6, higher-order" />
+            </div>
+          </div>
+
+          <div class="form-field" id="relatedField" hidden>
+            <span class="field-label">Connect to Related Notes in Your Garden</span>
+            <div class="related-picker" id="relatedPicker"></div>
+          </div>
+        </fieldset>
+      </form>
+
+      <div class="drawer-footer">
+        <button type="button" class="btn btn-ghost" id="cancelEditorBtn">Cancel</button>
+        <button type="submit" form="entryForm" class="btn btn-primary" id="saveEntryBtn">Save to Garden</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
