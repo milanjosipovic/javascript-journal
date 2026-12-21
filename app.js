@@ -901,6 +901,7 @@ import {
       } else if (!isConcept && dom.entryCategory.value === 'Functions & Scope') {
         dom.entryCategory.value = 'Array Methods';
       }
+      syncCustomSelect(dom.entryCategory);
     }
   }
 
@@ -933,6 +934,8 @@ import {
     dom.entryTags.value = entry ? (entry.tags || []).join(', ') : '';
 
     applyEditorEntryType(targetType);
+    syncCustomSelect(dom.entryCategory);
+    syncCustomSelect(dom.entryMutation);
 
     // Stage radio
     const targetStage = entry ? entry.stage : 'seedling';
@@ -961,6 +964,7 @@ import {
   }
 
   function closeEditor() {
+    closeAllCustomSelects();
     dom.editorOverlay.hidden = true;
     state.editingId = null;
     syncBodyDrawerState();
@@ -1374,8 +1378,12 @@ import {
       state.filters.tag = null;
       state.filters.search = '';
       dom.searchInput.value = '';
-      if (dom.typeFilter) dom.typeFilter.value = 'all';
+      if (dom.typeFilter) {
+        dom.typeFilter.value = 'all';
+        syncCustomSelect(dom.typeFilter);
+      }
       dom.categoryFilter.value = 'all';
+      syncCustomSelect(dom.categoryFilter);
       render();
     });
 
@@ -1629,6 +1637,9 @@ import {
       const isTyping = ['INPUT', 'TEXTAREA', 'SELECT'].includes(tagName);
 
       if (e.key === 'Escape') {
+        if (closeAllCustomSelects({ restoreFocus: true })) {
+          return;
+        }
         if (!dom.editorOverlay.hidden) {
           closeEditor();
         } else if (!dom.readerOverlay.hidden) {
@@ -1656,11 +1667,219 @@ import {
   }
 
   /* ========================================================================
+     Accessible Custom Digital Garden Selects
+     Replaces native OS-white dropdown popups with themed parchment/evening menus.
+     ======================================================================== */
+  const customSelects = new Map();
+
+  function syncCustomSelect(selectEl) {
+    const api = customSelects.get(selectEl);
+    if (api) api.sync();
+  }
+
+  function closeAllCustomSelects({ except = null, restoreFocus = false } = {}) {
+    let closedAny = false;
+    customSelects.forEach((api, selectEl) => {
+      if (selectEl !== except && api.isOpen()) {
+        api.close({ restoreFocus });
+        closedAny = true;
+      }
+    });
+    return closedAny;
+  }
+
+  function enhanceCustomSelect(selectEl) {
+    if (!selectEl || customSelects.has(selectEl)) return;
+
+    const isFilter = selectEl.classList.contains('select-input');
+    const wrapper = document.createElement('div');
+    wrapper.className = `garden-select ${isFilter ? 'is-filter' : 'is-form'}`;
+    if (selectEl.classList.contains('select-sort')) {
+      wrapper.classList.add('select-sort');
+    }
+
+    selectEl.parentNode.insertBefore(wrapper, selectEl);
+    wrapper.appendChild(selectEl);
+    selectEl.classList.add('garden-select-native');
+    selectEl.tabIndex = -1;
+    selectEl.setAttribute('aria-hidden', 'true');
+
+    const labelEl = selectEl.id ? document.querySelector(`label[for="${selectEl.id}"]`) : null;
+    const ariaLabel = labelEl ? labelEl.textContent.trim() : 'Select option';
+
+    const trigger = document.createElement('button');
+    trigger.type = 'button';
+    trigger.className = 'garden-select-trigger';
+    trigger.setAttribute('aria-haspopup', 'listbox');
+    trigger.setAttribute('aria-expanded', 'false');
+    trigger.setAttribute('aria-label', ariaLabel);
+
+    const valueSpan = document.createElement('span');
+    valueSpan.className = 'garden-select-value';
+
+    const chevron = document.createElement('span');
+    chevron.className = 'garden-select-chevron';
+    chevron.setAttribute('aria-hidden', 'true');
+    chevron.innerHTML =
+      '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>';
+
+    trigger.append(valueSpan, chevron);
+
+    const menu = document.createElement('div');
+    menu.className = 'garden-select-menu';
+    menu.setAttribute('role', 'listbox');
+    menu.setAttribute('aria-label', ariaLabel);
+    menu.hidden = true;
+
+    const optionButtons = [];
+    [...selectEl.options].forEach((opt) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'garden-select-option';
+      btn.setAttribute('role', 'option');
+      btn.dataset.value = opt.value;
+      btn.innerHTML =
+        `<span>${escapeHtml(opt.textContent)}</span>` +
+        '<svg class="garden-select-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>';
+      menu.appendChild(btn);
+      optionButtons.push(btn);
+    });
+
+    wrapper.append(trigger, menu);
+
+    let open = false;
+    let highlightedIndex = 0;
+
+    function sync() {
+      const selectedOpt = selectEl.options[selectEl.selectedIndex];
+      valueSpan.textContent = selectedOpt ? selectedOpt.textContent : '';
+      optionButtons.forEach((btn, idx) => {
+        const isSelected = btn.dataset.value === selectEl.value;
+        btn.classList.toggle('is-selected', isSelected);
+        btn.setAttribute('aria-selected', String(isSelected));
+        if (isSelected) highlightedIndex = idx;
+      });
+    }
+
+    function setHighlight(index) {
+      if (optionButtons.length === 0) return;
+      highlightedIndex = (index + optionButtons.length) % optionButtons.length;
+      optionButtons.forEach((btn, idx) => {
+        btn.classList.toggle('is-highlighted', idx === highlightedIndex);
+      });
+      optionButtons[highlightedIndex].scrollIntoView({ block: 'nearest' });
+    }
+
+    function openMenu() {
+      closeAllCustomSelects({ except: selectEl });
+      sync();
+      open = true;
+      wrapper.classList.add('is-open');
+      menu.hidden = false;
+      trigger.setAttribute('aria-expanded', 'true');
+
+      // Flip upward if there isn't enough room below in the viewport
+      const rect = trigger.getBoundingClientRect();
+      const spaceBelow = window.innerHeight - rect.bottom;
+      const spaceAbove = rect.top;
+      wrapper.classList.toggle('is-dropup', spaceBelow < 240 && spaceAbove > spaceBelow);
+
+      setHighlight(highlightedIndex);
+    }
+
+    function closeMenu({ restoreFocus = false } = {}) {
+      if (!open) return;
+      open = false;
+      wrapper.classList.remove('is-open', 'is-dropup');
+      menu.hidden = true;
+      trigger.setAttribute('aria-expanded', 'false');
+      optionButtons.forEach((btn) => btn.classList.remove('is-highlighted'));
+      if (restoreFocus) trigger.focus();
+    }
+
+    function selectValue(val) {
+      if (selectEl.value !== val) {
+        selectEl.value = val;
+        selectEl.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      sync();
+      closeMenu({ restoreFocus: true });
+    }
+
+    trigger.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (open) closeMenu();
+      else openMenu();
+    });
+
+    trigger.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        if (!open) openMenu();
+        else setHighlight(highlightedIndex + 1);
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (!open) openMenu();
+        else setHighlight(highlightedIndex - 1);
+      } else if (e.key === 'Enter' || e.key === ' ') {
+        if (open) {
+          e.preventDefault();
+          const chosen = optionButtons[highlightedIndex];
+          if (chosen) selectValue(chosen.dataset.value);
+        }
+      } else if (e.key === 'Tab' && open) {
+        closeMenu();
+      }
+    });
+
+    menu.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const optBtn = e.target.closest('.garden-select-option');
+      if (optBtn) selectValue(optBtn.dataset.value);
+    });
+
+    if (labelEl) {
+      labelEl.addEventListener('click', (e) => {
+        e.preventDefault();
+        trigger.focus();
+        if (!open) openMenu();
+      });
+    }
+
+    selectEl.addEventListener('change', sync);
+    sync();
+
+    customSelects.set(selectEl, {
+      sync,
+      open: openMenu,
+      close: closeMenu,
+      isOpen: () => open,
+    });
+  }
+
+  function initCustomSelects() {
+    [
+      dom.typeFilter,
+      dom.categoryFilter,
+      dom.sortSelect,
+      dom.entryCategory,
+      dom.entryMutation,
+    ].forEach(enhanceCustomSelect);
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.garden-select')) {
+        closeAllCustomSelects();
+      }
+    });
+  }
+
+  /* ========================================================================
      Initialize
      ======================================================================== */
   function init() {
     initTheme();
     state.entries = loadLocalCache();
+    initCustomSelects();
     bindEvents();
     render();
     startCloudSync();
