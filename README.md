@@ -31,7 +31,12 @@ service cloud.firestore {
 
 ## What Each Entry Tracks
 
-- **Function / Method Name & Category** — e.g., `Array.prototype.map()`, `document.querySelector()`
+Choose between two first-class entry types:
+- **ƒ Function / Method** — Input Parameters, Return Value & Type, and Mutates / Side Effects
+- **✦ Concept / Syntax** — Key Rules & Behavior checklist and When to Use (vs. Alternatives) — ideal for topics like *Arrow Functions*, *Destructuring*, *Scope*, or *Closures*
+
+Shared across both types:
+- **Name & Category** — e.g., `Array.prototype.map()`, `Arrow Functions (=>)`
 - **Growth Stage (Digital Garden)** — start as a **🌱 Seedling**, grow into **🌿 Budding** as you practice, and mature into **🌳 Evergreen** once it clicks
 - **One-Sentence Mental Model** — what it does in your own words
 - **Input Parameters** — structured rows for parameter name, type, optional flag, and description

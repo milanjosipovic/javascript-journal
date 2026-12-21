@@ -117,6 +117,13 @@
           </label>
 
           <div class="select-group">
+            <label class="sr-only" for="typeFilter">Filter by entry type</label>
+            <select id="typeFilter" class="select-input">
+              <option value="all">All Types</option>
+              <option value="function">ƒ Functions</option>
+              <option value="concept">✦ Concepts</option>
+            </select>
+
             <label class="sr-only" for="categoryFilter">Filter by category</label>
             <select id="categoryFilter" class="select-input">
               <option value="all">All Categories</option>
@@ -134,7 +141,7 @@
             </select>
 
             <label class="sr-only" for="sortSelect">Sort entries</label>
-            <select id="sortSelect" class="select-input">
+            <select id="sortSelect" class="select-input select-sort">
               <option value="updated">Recently tended</option>
               <option value="created">Recently planted</option>
               <option value="name">Name (A–Z)</option>
@@ -162,7 +169,7 @@
         </div>
         <h2 class="empty-title">Your JavaScript garden is ready to be planted.</h2>
         <p class="empty-description">
-          Capture functions, parameters, return values, syntax examples, and gotchas as you learn at Scrimba.
+          Capture both <strong>ƒ Functions</strong> (parameters, return values, side effects) and <strong>✦ Concepts</strong> (like arrow functions, scope, or destructuring) as you learn at Scrimba.
           Start notes as <strong>🌱 Seedlings</strong> and tend them until they become <strong>🌳 Evergreen</strong>.
         </p>
         <div class="empty-actions">
@@ -178,13 +185,13 @@
           </button>
         </div>
         <div class="field-preview-pills" aria-label="Included entry fields">
-          <span>Function name</span>
+          <span>ƒ Functions &amp; methods</span>
+          <span>✦ Concepts &amp; syntax</span>
           <span>Input parameters</span>
           <span>Return value</span>
-          <span>Syntax &amp; example</span>
-          <span>Mutates / side effects</span>
+          <span>Key rules</span>
+          <span>Code examples</span>
           <span>Gotchas</span>
-          <span>Scrimba lesson</span>
           <span>Related notes</span>
         </div>
       </section>
@@ -270,8 +277,8 @@
 
       <!-- Quick Section Jump Bar (helpful on mobile) -->
       <nav class="editor-jump-bar" aria-label="Jump to form section">
-        <button type="button" class="jump-pill is-active" data-jump-target="secConcept">Concept</button>
-        <button type="button" class="jump-pill" data-jump-target="secParams">Params &amp; Return</button>
+        <button type="button" class="jump-pill is-active" data-jump-target="secConcept">Basics</button>
+        <button type="button" class="jump-pill" id="secMiddleJumpPill" data-jump-target="secParams">Params &amp; Return</button>
         <button type="button" class="jump-pill" data-jump-target="secCode">Code</button>
         <button type="button" class="jump-pill" data-jump-target="secNotes">Notes</button>
         <button type="button" class="jump-pill" data-jump-target="secLinks">Links</button>
@@ -282,11 +289,31 @@
 
         <!-- Section 1: Identity -->
         <fieldset class="form-section" id="secConcept">
-          <legend class="section-legend">1. Concept &amp; Growth Stage</legend>
+          <legend class="section-legend">1. Type, Name &amp; Growth Stage</legend>
+
+          <div class="form-field">
+            <span class="field-label">Entry Type</span>
+            <div class="type-radio-group" role="radiogroup" aria-label="Entry type">
+              <label class="stage-radio">
+                <input type="radio" name="entryType" value="function" checked />
+                <span class="stage-radio-card">
+                  <strong>ƒ Function / Method</strong>
+                  <small>Specific function with params &amp; return</small>
+                </span>
+              </label>
+              <label class="stage-radio">
+                <input type="radio" name="entryType" value="concept" />
+                <span class="stage-radio-card">
+                  <strong>✦ Concept / Syntax</strong>
+                  <small>Pattern, syntax rule, or mental model</small>
+                </span>
+              </label>
+            </div>
+          </div>
 
           <div class="form-row form-row-2">
             <div class="form-field">
-              <label for="entryName">Function / Method Name <span class="required-mark">*</span></label>
+              <label for="entryName"><span id="entryNameLabel">Function / Method Name</span> <span class="required-mark">*</span></label>
               <input type="text" id="entryName" name="name" class="input mono-input" placeholder="e.g., Array.prototype.map()" autocapitalize="off" autocorrect="off" spellcheck="false" required />
               <span class="field-error" id="nameError" hidden>Please give this entry a function or concept name.</span>
             </div>
@@ -337,12 +364,12 @@
           </div>
 
           <div class="form-field">
-            <label for="entrySummary">In One Sentence (What does it do?)</label>
+            <label for="entrySummary" id="entrySummaryLabel">In One Sentence (What does it do?)</label>
             <input type="text" id="entrySummary" name="summary" class="input" placeholder="e.g., Creates a new array by transforming every element with a callback function." />
           </div>
         </fieldset>
 
-        <!-- Section 2: Inputs & Return -->
+        <!-- Section 2A: Inputs & Return (for Functions) -->
         <fieldset class="form-section" id="secParams">
           <legend class="section-legend">2. Input Parameters &amp; Return Value</legend>
 
@@ -388,6 +415,22 @@
           <div class="form-field">
             <label for="entryReturnDesc">What It Returns</label>
             <textarea id="entryReturnDesc" name="returnDesc" class="input textarea-sm" rows="2" placeholder="Describe the returned value (including what it returns when nothing matches or fails)."></textarea>
+          </div>
+        </fieldset>
+
+        <!-- Section 2B: Key Rules & When to Use (for Concepts / Patterns) -->
+        <fieldset class="form-section" id="secConceptRules" hidden>
+          <legend class="section-legend">2. Key Rules &amp; When to Use</legend>
+
+          <div class="form-field">
+            <label for="entryKeyRules">Key Rules &amp; Behavior (one per line)</label>
+            <textarea id="entryKeyRules" name="keyRules" class="input" rows="4" placeholder="Single expression returns automatically (implicit return)&#10;Curly braces {} require an explicit return keyword&#10;Does not have its own `this` — inherits `this` from surrounding scope"></textarea>
+            <p class="field-hint">Write each rule or takeaway on a new line — they'll display as a clean checklist when reading.</p>
+          </div>
+
+          <div class="form-field">
+            <label for="entryWhenToUse">When to Use (vs. Alternatives)</label>
+            <textarea id="entryWhenToUse" name="whenToUse" class="input textarea-sm" rows="3" placeholder="e.g., Ideal for short callbacks like .map(), .filter(), and event handlers. Use a regular function declaration for object methods that need their own `this`."></textarea>
           </div>
         </fieldset>
 

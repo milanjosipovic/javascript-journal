@@ -26,11 +26,17 @@ import {
     na: { label: 'Not applicable', short: '', badgeClass: '' },
   };
 
+  const ENTRY_TYPES = {
+    function: { label: 'Function', icon: 'ƒ', badgeClass: 'badge-type-function' },
+    concept: { label: 'Concept', icon: '✦', badgeClass: 'badge-type-concept' },
+  };
+
   // Application State
   const state = {
     entries: [],
     filters: {
       stage: 'all',
+      type: 'all',
       category: 'all',
       tag: null,
       search: '',
@@ -65,6 +71,7 @@ import {
     countEvergreen: document.getElementById('countEvergreen'),
 
     searchInput: document.getElementById('searchInput'),
+    typeFilter: document.getElementById('typeFilter'),
     categoryFilter: document.getElementById('categoryFilter'),
     sortSelect: document.getElementById('sortSelect'),
     tagStrip: document.getElementById('tagStrip'),
@@ -87,20 +94,27 @@ import {
     editorOverlay: document.getElementById('editorOverlay'),
     editorHeading: document.getElementById('editorHeading'),
     editorJumpPills: document.querySelectorAll('.jump-pill'),
+    secMiddleJumpPill: document.getElementById('secMiddleJumpPill'),
+    secParams: document.getElementById('secParams'),
+    secConceptRules: document.getElementById('secConceptRules'),
     closeEditorBtn: document.getElementById('closeEditorBtn'),
     cancelEditorBtn: document.getElementById('cancelEditorBtn'),
     entryForm: document.getElementById('entryForm'),
     codeQuickbar: document.getElementById('codeQuickbar'),
     entryId: document.getElementById('entryId'),
+    entryNameLabel: document.getElementById('entryNameLabel'),
     entryName: document.getElementById('entryName'),
     nameError: document.getElementById('nameError'),
     entryCategory: document.getElementById('entryCategory'),
+    entrySummaryLabel: document.getElementById('entrySummaryLabel'),
     entrySummary: document.getElementById('entrySummary'),
     paramsList: document.getElementById('paramsList'),
     addParamBtn: document.getElementById('addParamBtn'),
     entryReturnType: document.getElementById('entryReturnType'),
     entryMutation: document.getElementById('entryMutation'),
     entryReturnDesc: document.getElementById('entryReturnDesc'),
+    entryKeyRules: document.getElementById('entryKeyRules'),
+    entryWhenToUse: document.getElementById('entryWhenToUse'),
     entrySyntax: document.getElementById('entrySyntax'),
     entryExample: document.getElementById('entryExample'),
     entryOutput: document.getElementById('entryOutput'),
@@ -367,12 +381,24 @@ import {
   /* ========================================================================
      Filtering & Sorting
      ======================================================================== */
+  function getEntryType(entry) {
+    return entry && entry.entryType === 'concept' ? 'concept' : 'function';
+  }
+
+  function parseKeyRules(raw) {
+    return String(raw || '')
+      .split('\n')
+      .map((line) => line.trim().replace(/^[-*•]\s*/, ''))
+      .filter(Boolean);
+  }
+
   function getFilteredEntries() {
-    const { stage, category, tag, search, sort } = state.filters;
+    const { stage, type, category, tag, search, sort } = state.filters;
     const query = search.trim().toLowerCase();
 
     const filtered = state.entries.filter((entry) => {
       if (stage !== 'all' && entry.stage !== stage) return false;
+      if (type !== 'all' && getEntryType(entry) !== type) return false;
       if (category !== 'all' && entry.category !== category) return false;
       if (tag && !(entry.tags || []).includes(tag)) return false;
 
@@ -387,6 +413,8 @@ import {
           entry.syntax,
           entry.returnType,
           entry.returnDesc,
+          entry.keyRules,
+          entry.whenToUse,
           entry.example,
           entry.gotchas,
           entry.notes,
@@ -496,8 +524,11 @@ import {
 
   function renderEntryCard(entry) {
     const stage = STAGES[entry.stage] || STAGES.seedling;
+    const typeKey = getEntryType(entry);
+    const typeMeta = ENTRY_TYPES[typeKey];
     const mutation = MUTATION_META[entry.mutation] || MUTATION_META.na;
     const paramsCount = (entry.parameters || []).filter((p) => p.name).length;
+    const rulesCount = parseKeyRules(entry.keyRules).length;
 
     const snippetLines = (entry.example || '')
       .split('\n')
@@ -505,16 +536,27 @@ import {
       .slice(0, 3)
       .join('\n');
 
-    const facts = [];
-    if (paramsCount > 0) {
-      facts.push(`<span class="card-fact">${paramsCount} ${paramsCount === 1 ? 'param' : 'params'}</span>`);
+    const facts = [
+      `<span class="badge ${typeMeta.badgeClass}">${typeMeta.icon} ${typeMeta.label}</span>`,
+    ];
+
+    if (typeKey === 'concept') {
+      if (rulesCount > 0) {
+        facts.push(`<span class="card-fact">${rulesCount} ${rulesCount === 1 ? 'key rule' : 'key rules'}</span>`);
+      }
+    } else {
+      if (paramsCount > 0) {
+        facts.push(`<span class="card-fact">${paramsCount} ${paramsCount === 1 ? 'param' : 'params'}</span>`);
+      }
+      if (entry.returnType) {
+        facts.push(`<span class="card-fact">returns <code>${escapeHtml(entry.returnType)}</code></span>`);
+      }
+      if (mutation.short) {
+        facts.push(`<span class="badge ${mutation.badgeClass}">${escapeHtml(mutation.short)}</span>`);
+      }
     }
-    if (entry.returnType) {
-      facts.push(`<span class="card-fact">returns <code>${escapeHtml(entry.returnType)}</code></span>`);
-    }
-    if (mutation.short) {
-      facts.push(`<span class="badge ${mutation.badgeClass}">${escapeHtml(mutation.short)}</span>`);
-    }
+
+    const titleClass = typeKey === 'concept' ? 'card-title card-title-concept' : 'card-title';
 
     return `
       <article class="entry-card" tabindex="0" role="button" data-entry-id="${escapeHtml(entry.id)}" aria-label="Open ${escapeHtml(entry.name)}">
@@ -523,7 +565,7 @@ import {
           <span class="badge badge-category">${escapeHtml(entry.category || 'General JS')}</span>
         </div>
 
-        <h3 class="card-title">${escapeHtml(entry.name)}</h3>
+        <h3 class="${titleClass}">${escapeHtml(entry.name)}</h3>
 
         ${entry.summary ? `<p class="card-summary">${escapeHtml(entry.summary)}</p>` : ''}
 
@@ -561,6 +603,8 @@ import {
   }
 
   function renderReader(entry) {
+    const typeKey = getEntryType(entry);
+    const typeMeta = ENTRY_TYPES[typeKey];
     const mutation = MUTATION_META[entry.mutation] || MUTATION_META.na;
 
     // Top badges + interactive stage switcher
@@ -573,14 +617,16 @@ import {
 
     dom.readerBadges.innerHTML = `
       <div class="stage-switcher" aria-label="Change growth stage">${stageButtons}</div>
+      <span class="badge ${typeMeta.badgeClass}">${typeMeta.icon} ${typeMeta.label}</span>
       <span class="badge badge-category">${escapeHtml(entry.category || 'General JS')}</span>
     `;
 
     // Build sections
     const sections = [];
+    const readerTitleClass = typeKey === 'concept' ? 'reader-title reader-title-concept' : 'reader-title';
 
     sections.push(`
-      <h2 class="reader-title" id="readerTitle">${escapeHtml(entry.name)}</h2>
+      <h2 class="${readerTitleClass}" id="readerTitle">${escapeHtml(entry.name)}</h2>
       ${entry.summary ? `<p class="reader-summary">${escapeHtml(entry.summary)}</p>` : ''}
     `);
 
@@ -593,53 +639,78 @@ import {
       `);
     }
 
-    const validParams = (entry.parameters || []).filter((p) => p.name || p.type || p.description);
-    if (validParams.length > 0) {
-      const rows = validParams
-        .map(
-          (param) => `
-          <tr>
-            <td class="param-name-cell">
-              ${escapeHtml(param.name || '—')}
-              ${param.optional ? '<span class="param-opt-badge">(optional)</span>' : ''}
-            </td>
-            <td class="param-type-cell">${param.type ? `<code>${escapeHtml(param.type)}</code>` : '—'}</td>
-            <td class="param-desc-cell">${escapeHtml(param.description || '—')}</td>
-          </tr>
-        `
-        )
-        .join('');
+    if (typeKey === 'concept') {
+      const rules = parseKeyRules(entry.keyRules);
+      if (rules.length > 0) {
+        sections.push(`
+          <section class="reader-section">
+            <h3 class="reader-section-title">Key Rules &amp; Behavior</h3>
+            <ul class="rules-list">
+              ${rules.map((rule) => `<li>${escapeHtml(rule)}</li>`).join('')}
+            </ul>
+          </section>
+        `);
+      }
 
-      sections.push(`
-        <section class="reader-section">
-          <h3 class="reader-section-title">Input Parameters</h3>
-          <table class="params-table">
-            <thead>
-              <tr>
-                <th>Parameter</th>
-                <th>Type</th>
-                <th>Description</th>
-              </tr>
-            </thead>
-            <tbody>${rows}</tbody>
-          </table>
-        </section>
-      `);
-    }
-
-    if (entry.returnType || entry.returnDesc || (entry.mutation && entry.mutation !== 'na')) {
-      sections.push(`
-        <section class="reader-section">
-          <h3 class="reader-section-title">Return Value &amp; Behavior</h3>
-          <div class="return-card">
-            <div class="return-header">
-              ${entry.returnType ? `<span class="return-type-pill">${escapeHtml(entry.returnType)}</span>` : ''}
-              ${mutation.short ? `<span class="badge ${mutation.badgeClass}">${escapeHtml(mutation.label)}</span>` : ''}
+      if (entry.whenToUse) {
+        sections.push(`
+          <section class="reader-section">
+            <h3 class="reader-section-title">When to Use (vs. Alternatives)</h3>
+            <div class="return-card">
+              <p class="notes-prose">${escapeHtml(entry.whenToUse)}</p>
             </div>
-            ${entry.returnDesc ? `<p class="notes-prose">${escapeHtml(entry.returnDesc)}</p>` : ''}
-          </div>
-        </section>
-      `);
+          </section>
+        `);
+      }
+    } else {
+      const validParams = (entry.parameters || []).filter((p) => p.name || p.type || p.description);
+      if (validParams.length > 0) {
+        const rows = validParams
+          .map(
+            (param) => `
+            <tr>
+              <td class="param-name-cell">
+                ${escapeHtml(param.name || '—')}
+                ${param.optional ? '<span class="param-opt-badge">(optional)</span>' : ''}
+              </td>
+              <td class="param-type-cell">${param.type ? `<code>${escapeHtml(param.type)}</code>` : '—'}</td>
+              <td class="param-desc-cell">${escapeHtml(param.description || '—')}</td>
+            </tr>
+          `
+          )
+          .join('');
+
+        sections.push(`
+          <section class="reader-section">
+            <h3 class="reader-section-title">Input Parameters</h3>
+            <table class="params-table">
+              <thead>
+                <tr>
+                  <th>Parameter</th>
+                  <th>Type</th>
+                  <th>Description</th>
+                </tr>
+              </thead>
+              <tbody>${rows}</tbody>
+            </table>
+          </section>
+        `);
+      }
+
+      if (entry.returnType || entry.returnDesc || (entry.mutation && entry.mutation !== 'na')) {
+        sections.push(`
+          <section class="reader-section">
+            <h3 class="reader-section-title">Return Value &amp; Behavior</h3>
+            <div class="return-card">
+              <div class="return-header">
+                ${entry.returnType ? `<span class="return-type-pill">${escapeHtml(entry.returnType)}</span>` : ''}
+                ${mutation.short ? `<span class="badge ${mutation.badgeClass}">${escapeHtml(mutation.label)}</span>` : ''}
+              </div>
+              ${entry.returnDesc ? `<p class="notes-prose">${escapeHtml(entry.returnDesc)}</p>` : ''}
+            </div>
+          </section>
+        `);
+      }
     }
 
     if (entry.example) {
@@ -795,18 +866,62 @@ import {
       .join('');
   }
 
+  function applyEditorEntryType(type, { autoAdjustCategory = false } = {}) {
+    const isConcept = type === 'concept';
+    dom.secParams.hidden = isConcept;
+    dom.secConceptRules.hidden = !isConcept;
+
+    if (dom.secMiddleJumpPill) {
+      dom.secMiddleJumpPill.textContent = isConcept ? 'Key Rules' : 'Params & Return';
+      dom.secMiddleJumpPill.dataset.jumpTarget = isConcept ? 'secConceptRules' : 'secParams';
+    }
+
+    dom.entryNameLabel.textContent = isConcept ? 'Concept / Pattern Name' : 'Function / Method Name';
+    dom.entryName.placeholder = isConcept ? 'e.g., Arrow Functions (=>)' : 'e.g., Array.prototype.map()';
+    dom.entryName.classList.toggle('mono-input', !isConcept);
+
+    dom.entrySummaryLabel.textContent = isConcept
+      ? 'In One Sentence (Core Mental Model)'
+      : 'In One Sentence (What does it do?)';
+    dom.entrySummary.placeholder = isConcept
+      ? 'e.g., A concise way to write function expressions with implicit returns and lexical `this`.'
+      : 'e.g., Creates a new array by transforming every element with a callback function.';
+
+    dom.entrySyntax.placeholder = isConcept
+      ? 'e.g., const add = (a, b) => a + b'
+      : 'e.g., array.map((element, index, array) => newValue)';
+
+    dom.entryExample.placeholder = isConcept
+      ? '// Regular function\nfunction double(n) { return n * 2; }\n\n// Arrow function\nconst double = n => n * 2;'
+      : 'const prices = [10, 20, 30];\nconst doubled = prices.map(price => price * 2);\nconsole.log(doubled); // [20, 40, 60]';
+
+    if (autoAdjustCategory && !state.editingId) {
+      if (isConcept && dom.entryCategory.value === 'Array Methods') {
+        dom.entryCategory.value = 'Functions & Scope';
+      } else if (!isConcept && dom.entryCategory.value === 'Functions & Scope') {
+        dom.entryCategory.value = 'Array Methods';
+      }
+    }
+  }
+
   function openEditor(entry = null) {
     state.editingId = entry ? entry.id : null;
     dom.editorHeading.textContent = entry ? 'Tend Entry' : 'Plant a New Entry';
     dom.nameError.hidden = true;
 
+    const targetType = entry ? getEntryType(entry) : 'function';
+    const typeRadio = dom.entryForm.querySelector(`input[name="entryType"][value="${targetType}"]`);
+    if (typeRadio) typeRadio.checked = true;
+
     dom.entryId.value = entry ? entry.id : '';
     dom.entryName.value = entry ? entry.name : '';
-    dom.entryCategory.value = entry ? entry.category : 'Array Methods';
+    dom.entryCategory.value = entry ? entry.category : (targetType === 'concept' ? 'Functions & Scope' : 'Array Methods');
     dom.entrySummary.value = entry ? entry.summary : '';
     dom.entryReturnType.value = entry ? entry.returnType : '';
     dom.entryMutation.value = entry ? entry.mutation : 'pure';
     dom.entryReturnDesc.value = entry ? entry.returnDesc : '';
+    dom.entryKeyRules.value = entry ? (entry.keyRules || '') : '';
+    dom.entryWhenToUse.value = entry ? (entry.whenToUse || '') : '';
     dom.entrySyntax.value = entry ? entry.syntax : '';
     dom.entryExample.value = entry ? entry.example : '';
     dom.entryOutput.value = entry ? entry.output : '';
@@ -816,6 +931,8 @@ import {
     dom.entryScrimbaUrl.value = entry ? entry.scrimbaUrl : '';
     dom.entryMdnUrl.value = entry ? entry.mdnUrl : '';
     dom.entryTags.value = entry ? (entry.tags || []).join(', ') : '';
+
+    applyEditorEntryType(targetType);
 
     // Stage radio
     const targetStage = entry ? entry.stage : 'seedling';
@@ -900,6 +1017,9 @@ import {
     }
     dom.nameError.hidden = true;
 
+    const typeInput = dom.entryForm.querySelector('input[name="entryType"]:checked');
+    const entryType = typeInput && typeInput.value === 'concept' ? 'concept' : 'function';
+
     const stageInput = dom.entryForm.querySelector('input[name="stage"]:checked');
     const stage = stageInput ? stageInput.value : 'seedling';
 
@@ -921,14 +1041,17 @@ import {
 
     const entryData = {
       id: existing ? existing.id : generateId(),
+      entryType,
       name,
       category: dom.entryCategory.value,
       stage,
       summary: dom.entrySummary.value.trim(),
-      parameters: collectParameters(),
-      returnType: dom.entryReturnType.value.trim(),
-      mutation: dom.entryMutation.value,
-      returnDesc: dom.entryReturnDesc.value.trim(),
+      parameters: entryType === 'function' ? collectParameters() : [],
+      returnType: entryType === 'function' ? dom.entryReturnType.value.trim() : '',
+      mutation: entryType === 'function' ? dom.entryMutation.value : 'na',
+      returnDesc: entryType === 'function' ? dom.entryReturnDesc.value.trim() : '',
+      keyRules: entryType === 'concept' ? dom.entryKeyRules.value.trim() : '',
+      whenToUse: entryType === 'concept' ? dom.entryWhenToUse.value.trim() : '',
       syntax: dom.entrySyntax.value.trim(),
       example: dom.entryExample.value.replace(/\s+$/, ''),
       output: dom.entryOutput.value.trim(),
@@ -1009,6 +1132,7 @@ import {
     const now = new Date().toISOString();
     const sample = {
       id: generateId(),
+      entryType: 'function',
       name: 'Array.prototype.map()',
       category: 'Array Methods',
       stage: 'seedling',
@@ -1049,11 +1173,15 @@ import {
      Markdown & JSON Export / Import
      ======================================================================== */
   function entryToMarkdown(entry) {
+    const typeKey = getEntryType(entry);
+    const typeMeta = ENTRY_TYPES[typeKey];
     const stage = STAGES[entry.stage] || STAGES.seedling;
     const mutation = MUTATION_META[entry.mutation] || MUTATION_META.na;
+    const heading = typeKey === 'concept' ? `# ${entry.name}` : `# \`${entry.name}\``;
     const lines = [
-      `# \`${entry.name}\``,
+      heading,
       '',
+      `- **Type:** ${typeMeta.icon} ${typeMeta.label}`,
       `- **Stage:** ${stage.icon} ${stage.label}`,
       `- **Category:** ${entry.category || 'General JS'}`,
       entry.scrimbaModule ? `- **Scrimba:** ${entry.scrimbaModule}${entry.scrimbaUrl ? ` (${entry.scrimbaUrl})` : ''}` : null,
@@ -1071,21 +1199,31 @@ import {
       lines.push('## Syntax', '', '```js', entry.syntax, '```', '');
     }
 
-    const params = (entry.parameters || []).filter((p) => p.name || p.type || p.description);
-    if (params.length > 0) {
-      lines.push('## Input Parameters', '', '| Parameter | Type | Optional | Description |', '| --- | --- | --- | --- |');
-      params.forEach((p) => {
-        lines.push(`| \`${p.name || '—'}\` | \`${p.type || '—'}\` | ${p.optional ? 'Yes' : 'No'} | ${(p.description || '—').replace(/\|/g, '\\|')} |`);
-      });
-      lines.push('');
-    }
+    if (typeKey === 'concept') {
+      const rules = parseKeyRules(entry.keyRules);
+      if (rules.length > 0) {
+        lines.push('## Key Rules & Behavior', '', ...rules.map((r) => `- ${r}`), '');
+      }
+      if (entry.whenToUse) {
+        lines.push('## When to Use', '', entry.whenToUse, '');
+      }
+    } else {
+      const params = (entry.parameters || []).filter((p) => p.name || p.type || p.description);
+      if (params.length > 0) {
+        lines.push('## Input Parameters', '', '| Parameter | Type | Optional | Description |', '| --- | --- | --- | --- |');
+        params.forEach((p) => {
+          lines.push(`| \`${p.name || '—'}\` | \`${p.type || '—'}\` | ${p.optional ? 'Yes' : 'No'} | ${(p.description || '—').replace(/\|/g, '\\|')} |`);
+        });
+        lines.push('');
+      }
 
-    if (entry.returnType || entry.returnDesc || mutation.short) {
-      lines.push('## Return Value', '');
-      if (entry.returnType) lines.push(`- **Type:** \`${entry.returnType}\``);
-      if (mutation.short) lines.push(`- **Behavior:** ${mutation.label}`);
-      if (entry.returnDesc) lines.push('', entry.returnDesc);
-      lines.push('');
+      if (entry.returnType || entry.returnDesc || mutation.short) {
+        lines.push('## Return Value', '');
+        if (entry.returnType) lines.push(`- **Type:** \`${entry.returnType}\``);
+        if (mutation.short) lines.push(`- **Behavior:** ${mutation.label}`);
+        if (entry.returnDesc) lines.push('', entry.returnDesc);
+        lines.push('');
+      }
     }
 
     if (entry.example) {
@@ -1164,6 +1302,7 @@ import {
           const now = new Date().toISOString();
           const normalized = {
             id,
+            entryType: raw.entryType === 'concept' ? 'concept' : 'function',
             name: raw.name.trim(),
             category: raw.category || 'General JS',
             stage: STAGES[raw.stage] ? raw.stage : 'seedling',
@@ -1172,6 +1311,8 @@ import {
             returnType: raw.returnType || '',
             mutation: MUTATION_META[raw.mutation] ? raw.mutation : 'pure',
             returnDesc: raw.returnDesc || '',
+            keyRules: raw.keyRules || '',
+            whenToUse: raw.whenToUse || '',
             syntax: raw.syntax || '',
             example: raw.example || '',
             output: raw.output || '',
@@ -1228,10 +1369,12 @@ import {
 
     dom.clearFiltersBtn.addEventListener('click', () => {
       state.filters.stage = 'all';
+      state.filters.type = 'all';
       state.filters.category = 'all';
       state.filters.tag = null;
       state.filters.search = '';
       dom.searchInput.value = '';
+      if (dom.typeFilter) dom.typeFilter.value = 'all';
       dom.categoryFilter.value = 'all';
       render();
     });
@@ -1276,11 +1419,18 @@ import {
       });
     });
 
-    // Search, Category, Sort
+    // Search, Type, Category, Sort
     dom.searchInput.addEventListener('input', (e) => {
       state.filters.search = e.target.value;
       renderGarden();
     });
+
+    if (dom.typeFilter) {
+      dom.typeFilter.addEventListener('change', (e) => {
+        state.filters.type = e.target.value;
+        renderGarden();
+      });
+    }
 
     dom.categoryFilter.addEventListener('change', (e) => {
       state.filters.category = e.target.value;
@@ -1426,6 +1576,13 @@ import {
       });
     });
 
+    // Entry Type radio switch in Editor
+    dom.entryForm.querySelectorAll('input[name="entryType"]').forEach((radio) => {
+      radio.addEventListener('change', (e) => {
+        applyEditorEntryType(e.target.value, { autoAdjustCategory: true });
+      });
+    });
+
     // Update active jump pill as user scrolls through editor sections
     dom.entryForm.addEventListener('scroll', () => {
       if (Date.now() < jumpScrollLockUntil) return;
@@ -1433,6 +1590,7 @@ import {
       let currentId = 'secConcept';
       const containerTop = dom.entryForm.getBoundingClientRect().top;
       sections.forEach((sec) => {
+        if (sec.hidden) return;
         if (sec.getBoundingClientRect().top - containerTop <= 110) {
           currentId = sec.id;
         }

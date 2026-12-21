@@ -729,6 +729,16 @@ kbd {
   color: var(--text-secondary);
 }
 
+.badge-type-concept {
+  background: color-mix(in srgb, var(--syn-keyword) 13%, transparent);
+  color: var(--syn-keyword);
+}
+
+.badge-type-function {
+  background: color-mix(in srgb, var(--syn-func) 13%, transparent);
+  color: var(--syn-func);
+}
+
 .card-title {
   font-family: var(--font-mono);
   font-size: 1.05rem;
@@ -736,6 +746,13 @@ kbd {
   color: var(--text-primary);
   word-break: break-word;
   line-height: 1.35;
+}
+
+.card-title-concept {
+  font-family: var(--font-serif);
+  font-size: 1.24rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
 }
 
 .card-summary {
@@ -990,6 +1007,31 @@ kbd {
   line-height: 1.3;
   margin-bottom: 0.6rem;
   word-break: break-word;
+}
+
+.reader-title-concept {
+  font-family: var(--font-serif);
+  font-size: 1.85rem;
+  letter-spacing: -0.015em;
+}
+
+/* Concept Key Rules List */
+.rules-list {
+  margin: 0;
+  padding: 0.9rem 1.15rem 0.9rem 2.1rem;
+  border-radius: var(--radius-md);
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  font-size: 0.93rem;
+  line-height: 1.6;
+  color: var(--text-primary);
+}
+
+.rules-list li::marker {
+  color: var(--accent-sage);
 }
 
 .reader-summary {
@@ -1382,7 +1424,13 @@ kbd {
   color: var(--danger);
 }
 
-/* Growth Stage Radio Cards */
+/* Entry Type & Growth Stage Radio Cards */
+.type-radio-group {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+
 .stage-radio-group {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1764,6 +1812,10 @@ kbd {
     width: 100%;
   }
 
+  .select-group .select-sort {
+    grid-column: 1 / -1;
+  }
+
   .select-input {
     width: 100%;
     min-height: 44px;
@@ -1974,6 +2026,7 @@ kbd {
     grid-template-columns: 1fr;
   }
 
+  .type-radio-group,
   .stage-radio-group {
     grid-template-columns: 1fr;
     gap: 0.5rem;
