@@ -1,6 +1,12 @@
 # JavaScript Journal
 
-A calm, responsive **Digital Garden** journal designed for learning JavaScript at [Scrimba](https://scrimba.com/), synced in real time with **Firebase Cloud Firestore** across desktop and mobile.
+A calm, responsive **Digital Garden** Progressive Web App (PWA) designed for learning JavaScript at [Scrimba](https://scrimba.com/), synced in real time with **Firebase Cloud Firestore** across desktop and mobile.
+
+## Install as a Mobile / Desktop App (PWA)
+
+- **Android (Chrome / Edge):** Tap the **Install** button in the header (or browser menu → *Add to Home screen*).
+- **iOS (Safari):** Tap the **Share** button → **Add to Home Screen** — launches full-screen with custom icons and light/dark splash screens.
+- Includes offline Service Worker caching (`sw.js`) alongside Firestore's IndexedDB cache.
 
 ## Running Locally
 

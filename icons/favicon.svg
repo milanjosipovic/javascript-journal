@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="14" fill="#466857" />
+  <!-- Left curly brace -->
+  <path d="M23 16c-3.5 0-5 1.8-5 5.2v5.4c0 2.6-1.2 4.2-3.5 5.4 2.3 1.2 3.5 2.8 3.5 5.4v5.4c0 3.4 1.5 5.2 5 5.2"
+        fill="none" stroke="#f7f4ee" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+  <!-- Right curly brace -->
+  <path d="M41 16c3.5 0 5 1.8 5 5.2v5.4c0 2.6 1.2 4.2 3.5 5.4-2.3 1.2-3.5 2.8-3.5 5.4v5.4c0 3.4-1.5 5.2-5 5.2"
+        fill="none" stroke="#f7f4ee" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+  <!-- Botanical sprout -->
+  <path d="M32 43V30" stroke="#f7f4ee" stroke-width="2.6" stroke-linecap="round" />
+  <path d="M32 34c-5.8 0-9-3.6-9-8.8 5.4 0 9 3.2 9 8.8Z" fill="#f7f4ee" />
+  <path d="M32 31.5c5.8 0 9.5-3.8 9.5-9.5-5.8 0-9.5 3.6-9.5 9.5Z" fill="#f7f4ee" />
+</svg>

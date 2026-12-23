@@ -4,27 +4,81 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#f7f4ee" id="themeColorMeta" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="JS Journal" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <title>JavaScript Journal — A Digital Garden for Scrimba</title>
-  <meta name="description" content="A calm, personal Digital Garden journal for capturing JavaScript functions, syntax, parameters, return values, and insights while learning at Scrimba." />
+  <meta name="description" content="A calm, personal Digital Garden journal for capturing JavaScript functions, concepts, syntax, parameters, return values, and insights while learning at Scrimba." />
+
+  <!-- PWA Manifest & Icons -->
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="./icons/favicon.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png" />
+  <link rel="icon" type="image/png" sizes="16x16" href="./icons/favicon-16.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
+
+  <!-- iOS Launch Splash Screens (Light & Evening Dark) -->
+  <link rel="apple-touch-startup-image" href="./icons/splash-light-1290x2796.png" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: light)" />
+  <link rel="apple-touch-startup-image" href="./icons/splash-dark-1290x2796.png" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: dark)" />
+  <link rel="apple-touch-startup-image" href="./icons/splash-light-1179x2556.png" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: light)" />
+  <link rel="apple-touch-startup-image" href="./icons/splash-dark-1179x2556.png" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: dark)" />
+  <link rel="apple-touch-startup-image" href="./icons/splash-light-1170x2532.png" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: light)" />
+  <link rel="apple-touch-startup-image" href="./icons/splash-dark-1170x2532.png" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: dark)" />
+  <link rel="apple-touch-startup-image" href="./icons/splash-light-750x1334.png" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait) and (prefers-color-scheme: light)" />
+  <link rel="apple-touch-startup-image" href="./icons/splash-dark-750x1334.png" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait) and (prefers-color-scheme: dark)" />
+
+  <!-- Apply saved theme before first paint to prevent splash/load flash -->
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('js_digital_garden_theme_v1');
+        if (t === 'dark' || (!t && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+          document.documentElement.dataset.theme = 'dark';
+          var m = document.getElementById('themeColorMeta');
+          if (m) m.setAttribute('content', '#181d1a');
+        }
+      } catch (e) {}
+    })();
+  </script>
+
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
+  <!-- Branded Mobile / PWA Launch Splash Screen -->
+  <div class="app-splash" id="appSplash" aria-hidden="true" hidden>
+    <div class="app-splash-inner">
+      <img class="app-splash-icon" src="./icons/icon-192.png" alt="" width="88" height="88" />
+      <p class="app-splash-title">JavaScript Journal</p>
+      <p class="app-splash-sub">A calm digital garden</p>
+      <span class="app-splash-loader" aria-hidden="true"></span>
+    </div>
+  </div>
+  <script>
+    (function () {
+      try {
+        var isStandalone = window.matchMedia && window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+        var isMobile = window.innerWidth <= 720;
+        var shown = sessionStorage.getItem('js_garden_splash_shown');
+        if ((isStandalone || isMobile) && !shown) {
+          var el = document.getElementById('appSplash');
+          if (el) el.hidden = false;
+          sessionStorage.setItem('js_garden_splash_shown', '1');
+        }
+      } catch (e) {}
+    })();
+  </script>
+
   <div class="page-shell">
     <!-- Top Header -->
     <header class="site-header">
       <div class="header-inner">
         <div class="brand">
           <span class="brand-mark" aria-hidden="true">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M12 21V11" />
-              <path d="M12 13C12 8.5 8.5 5.5 4 5.5C4 10 7 13 12 13Z" />
-              <path d="M12 11C12 6.8 15.2 4 20 4C20 8.5 16.8 11 12 11Z" />
-            </svg>
+            <img src="./icons/icon-192.png" alt="" width="40" height="40" />
           </span>
           <div>
             <h1 class="brand-title">JavaScript Journal</h1>
@@ -33,6 +87,13 @@
         </div>
 
         <div class="header-actions">
+          <button type="button" class="btn btn-subtle btn-install" id="installAppBtn" hidden title="Install JavaScript Journal as an app">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="5" y="2" width="14" height="20" rx="2" ry="2" />
+              <line x1="12" y1="18" x2="12.01" y2="18" />
+            </svg>
+            <span>Install</span>
+          </button>
           <div class="menu-wrapper">
             <button type="button" class="btn btn-ghost" id="dataMenuBtn" aria-haspopup="true" aria-expanded="false" title="Backup and export notes">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

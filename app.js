@@ -1874,6 +1874,72 @@ import {
   }
 
   /* ========================================================================
+     PWA: Service Worker, Install Prompt, Splash Screen & Shortcuts
+     ======================================================================== */
+  function dismissSplashScreen() {
+    const splash = document.getElementById('appSplash');
+    if (!splash || splash.hidden) return;
+    setTimeout(() => {
+      splash.classList.add('is-leaving');
+      setTimeout(() => {
+        splash.hidden = true;
+      }, 400);
+    }, 600);
+  }
+
+  function initPWA() {
+    dismissSplashScreen();
+
+    // Register Service Worker for offline app-shell caching
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch((err) => {
+          console.warn('Service worker registration skipped:', err);
+        });
+      });
+    }
+
+    // Handle native PWA install prompt when supported
+    let deferredInstallPrompt = null;
+    const installBtn = document.getElementById('installAppBtn');
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      if (installBtn) installBtn.hidden = false;
+    });
+
+    if (installBtn) {
+      installBtn.addEventListener('click', async () => {
+        if (!deferredInstallPrompt) return;
+        deferredInstallPrompt.prompt();
+        const { outcome } = await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt = null;
+        installBtn.hidden = true;
+        if (outcome === 'accepted') {
+          showToast('Installing JavaScript Journal…');
+        }
+      });
+    }
+
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      if (installBtn) installBtn.hidden = true;
+      showToast('JavaScript Journal installed');
+    });
+
+    // Support Home Screen long-press shortcut (?action=new)
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('action') === 'new') {
+      openEditor(null);
+      if (window.history && window.history.replaceState) {
+        const cleanUrl = `${window.location.pathname}${window.location.hash || ''}`;
+        window.history.replaceState({}, '', cleanUrl);
+      }
+    }
+  }
+
+  /* ========================================================================
      Initialize
      ======================================================================== */
   function init() {
@@ -1882,6 +1948,7 @@ import {
     initCustomSelects();
     bindEvents();
     render();
+    initPWA();
     startCloudSync();
 
     window.addEventListener('online', () => setSyncState('syncing', 'Reconnecting to Firebase…'));
