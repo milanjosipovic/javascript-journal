@@ -4,6 +4,10 @@
    ========================================================================== */
 
 import {
+  OWNER_EMAIL,
+  subscribeAuth,
+  signInWithGoogle,
+  signOutUser,
   subscribeEntries,
   saveEntryToCloud,
   deleteEntryFromCloud,
@@ -34,6 +38,9 @@ import {
   // Application State
   const state = {
     entries: [],
+    user: null,
+    isOwner: false,
+    pendingNewAction: false,
     filters: {
       stage: 'all',
       type: 'all',
@@ -54,6 +61,7 @@ import {
     newEntryBtn: document.getElementById('newEntryBtn'),
     mobileFabBtn: document.getElementById('mobileFabBtn'),
     emptyNewEntryBtn: document.getElementById('emptyNewEntryBtn'),
+    emptySignInBtn: document.getElementById('emptySignInBtn'),
     seedExampleBtn: document.getElementById('seedExampleBtn'),
     clearFiltersBtn: document.getElementById('clearFiltersBtn'),
 
@@ -62,6 +70,11 @@ import {
     exportJsonBtn: document.getElementById('exportJsonBtn'),
     importJsonBtn: document.getElementById('importJsonBtn'),
     exportMdBtn: document.getElementById('exportMdBtn'),
+    menuAuthBtn: document.getElementById('menuAuthBtn'),
+    menuAuthTitle: document.getElementById('menuAuthTitle'),
+    menuAuthSub: document.getElementById('menuAuthSub'),
+    footerAuthBtn: document.getElementById('footerAuthBtn'),
+    footerAuthText: document.getElementById('footerAuthText'),
     importFileInput: document.getElementById('importFileInput'),
 
     stagePills: document.querySelectorAll('.stage-pill'),
@@ -605,18 +618,25 @@ import {
   function renderReader(entry) {
     const typeKey = getEntryType(entry);
     const typeMeta = ENTRY_TYPES[typeKey];
+    const stageMeta = STAGES[entry.stage] || STAGES.seedling;
     const mutation = MUTATION_META[entry.mutation] || MUTATION_META.na;
 
-    // Top badges + interactive stage switcher
-    const stageButtons = Object.entries(STAGES)
-      .map(([key, meta]) => {
-        const active = entry.stage === key ? ' is-active' : '';
-        return `<button type="button" class="stage-switch-btn${active}" data-quick-stage="${key}" title="Mark as ${meta.label}">${meta.icon} ${meta.label}</button>`;
-      })
-      .join('');
+    // Top badges: interactive stage switcher for owner; clean read-only stage pill for visitors
+    let stageHtml;
+    if (state.isOwner) {
+      const stageButtons = Object.entries(STAGES)
+        .map(([key, meta]) => {
+          const active = entry.stage === key ? ' is-active' : '';
+          return `<button type="button" class="stage-switch-btn${active}" data-quick-stage="${key}" title="Mark as ${meta.label}">${meta.icon} ${meta.label}</button>`;
+        })
+        .join('');
+      stageHtml = `<div class="stage-switcher" aria-label="Change growth stage">${stageButtons}</div>`;
+    } else {
+      stageHtml = `<span class="badge ${stageMeta.badgeClass}">${stageMeta.icon} ${stageMeta.label}</span>`;
+    }
 
     dom.readerBadges.innerHTML = `
-      <div class="stage-switcher" aria-label="Change growth stage">${stageButtons}</div>
+      ${stageHtml}
       <span class="badge ${typeMeta.badgeClass}">${typeMeta.icon} ${typeMeta.label}</span>
       <span class="badge badge-category">${escapeHtml(entry.category || 'General JS')}</span>
     `;
@@ -906,6 +926,10 @@ import {
   }
 
   function openEditor(entry = null) {
+    if (!state.isOwner) {
+      showToast('Read-only mode — sign in as owner to edit');
+      return;
+    }
     state.editingId = entry ? entry.id : null;
     dom.editorHeading.textContent = entry ? 'Tend Entry' : 'Plant a New Entry';
     dom.nameError.hidden = true;
@@ -1012,6 +1036,10 @@ import {
 
   function handleSaveEntry(event) {
     event.preventDefault();
+    if (!state.isOwner) {
+      showToast('Only the garden owner can save changes');
+      return;
+    }
 
     const name = dom.entryName.value.trim();
     if (!name) {
@@ -1091,6 +1119,10 @@ import {
   }
 
   async function handleDeleteEntry(id) {
+    if (!state.isOwner) {
+      showToast('Only the garden owner can delete entries');
+      return;
+    }
     const entry = state.entries.find((e) => e.id === id);
     if (!entry) return;
 
@@ -1133,6 +1165,7 @@ import {
      Sample Entry (Optional Preview from Empty State)
      ======================================================================== */
   function plantSampleEntry() {
+    if (!state.isOwner) return;
     const now = new Date().toISOString();
     const sample = {
       id: generateId(),
@@ -1284,6 +1317,7 @@ import {
   }
 
   function handleImportFile(event) {
+    if (!state.isOwner) return;
     const file = event.target.files && event.target.files[0];
     if (!file) return;
 
@@ -1501,8 +1535,9 @@ import {
       }
     });
 
-    // Quick Stage Change inside Reader
+    // Quick Stage Change inside Reader (owner only)
     dom.readerBadges.addEventListener('click', (e) => {
+      if (!state.isOwner) return;
       const btn = e.target.closest('[data-quick-stage]');
       if (!btn || !state.activeReaderId) return;
       const entry = state.entries.find((item) => item.id === state.activeReaderId);
@@ -1659,7 +1694,7 @@ import {
       if (e.key === '/' && dom.editorOverlay.hidden && dom.readerOverlay.hidden) {
         e.preventDefault();
         dom.searchInput.focus();
-      } else if (e.key.toLowerCase() === 'n' && dom.editorOverlay.hidden && dom.readerOverlay.hidden) {
+      } else if (e.key.toLowerCase() === 'n' && state.isOwner && dom.editorOverlay.hidden && dom.readerOverlay.hidden) {
         e.preventDefault();
         openEditor(null);
       }
@@ -1928,15 +1963,109 @@ import {
       showToast('JavaScript Journal installed');
     });
 
-    // Support Home Screen long-press shortcut (?action=new)
+    // Support Home Screen long-press shortcut (?action=new) once owner auth resolves
     const params = new URLSearchParams(window.location.search);
     if (params.get('action') === 'new') {
-      openEditor(null);
+      state.pendingNewAction = true;
+      if (state.isOwner) {
+        state.pendingNewAction = false;
+        openEditor(null);
+      }
       if (window.history && window.history.replaceState) {
         const cleanUrl = `${window.location.pathname}${window.location.hash || ''}`;
         window.history.replaceState({}, '', cleanUrl);
       }
     }
+  }
+
+  /* ========================================================================
+     Owner Authentication (Firebase Google Sign-In)
+     ======================================================================== */
+  function updateAuthUI() {
+    document.body.classList.toggle('is-owner', state.isOwner);
+
+    if (state.isOwner) {
+      if (dom.footerAuthBtn) dom.footerAuthBtn.classList.add('is-signed-in');
+      if (dom.footerAuthText) dom.footerAuthText.textContent = 'Owner · Sign out';
+      if (dom.menuAuthTitle) dom.menuAuthTitle.textContent = 'Sign Out';
+      if (dom.menuAuthSub) dom.menuAuthSub.textContent = `Signed in as ${state.user.email}`;
+    } else if (state.user) {
+      if (dom.footerAuthBtn) dom.footerAuthBtn.classList.remove('is-signed-in');
+      if (dom.footerAuthText) dom.footerAuthText.textContent = 'Read-only · Sign out';
+      if (dom.menuAuthTitle) dom.menuAuthTitle.textContent = 'Sign Out';
+      if (dom.menuAuthSub) dom.menuAuthSub.textContent = `${state.user.email} (read-only)`;
+    } else {
+      if (dom.footerAuthBtn) dom.footerAuthBtn.classList.remove('is-signed-in');
+      if (dom.footerAuthText) dom.footerAuthText.textContent = 'Owner Sign In';
+      if (dom.menuAuthTitle) dom.menuAuthTitle.textContent = 'Owner Sign In';
+      if (dom.menuAuthSub) dom.menuAuthSub.textContent = 'Sign in with Google to edit';
+    }
+
+    // Refresh reader view so stage switcher / read-only badge stays in sync
+    if (state.activeReaderId) {
+      const active = state.entries.find((e) => e.id === state.activeReaderId);
+      if (active) renderReader(active);
+    }
+
+    // Close editor if user signs out while editing
+    if (!state.isOwner && !dom.editorOverlay.hidden) {
+      closeEditor();
+    }
+  }
+
+  async function handleAuthClick() {
+    if (dom.dataMenu) dom.dataMenu.hidden = true;
+
+    if (state.user) {
+      try {
+        await signOutUser();
+        showToast('Signed out — read-only mode');
+      } catch (err) {
+        console.error('Sign out failed:', err);
+        showToast('Could not sign out');
+      }
+      return;
+    }
+
+    try {
+      const result = await signInWithGoogle();
+      if (result && result.user) {
+        if (result.user.email && result.user.email.toLowerCase() === OWNER_EMAIL.toLowerCase()) {
+          showToast('Welcome back — owner editing enabled');
+        } else {
+          showToast(`Signed in as ${result.user.email} (read-only)`);
+        }
+      }
+    } catch (err) {
+      if (err && (err.code === 'auth/popup-closed-by-user' || err.code === 'auth/cancelled-popup-request')) {
+        return;
+      }
+      console.error('Google Sign-In failed:', err);
+      if (err && err.code === 'auth/unauthorized-domain') {
+        showToast('Add this domain under Firebase Auth → Authorized domains');
+      } else if (err && err.code === 'auth/operation-not-allowed') {
+        showToast('Enable Google Sign-In in Firebase Console → Authentication');
+      } else {
+        showToast('Sign-in failed — check Firebase Auth settings');
+      }
+    }
+  }
+
+  function startAuthSync() {
+    if (dom.footerAuthBtn) dom.footerAuthBtn.addEventListener('click', handleAuthClick);
+    if (dom.menuAuthBtn) dom.menuAuthBtn.addEventListener('click', handleAuthClick);
+    if (dom.emptySignInBtn) dom.emptySignInBtn.addEventListener('click', handleAuthClick);
+
+    subscribeAuth((user, isOwner) => {
+      state.user = user;
+      state.isOwner = isOwner;
+      updateAuthUI();
+
+      if (isOwner && state.pendingNewAction) {
+        state.pendingNewAction = false;
+        openEditor(null);
+      }
+    });
   }
 
   /* ========================================================================
@@ -1947,8 +2076,10 @@ import {
     state.entries = loadLocalCache();
     initCustomSelects();
     bindEvents();
+    updateAuthUI();
     render();
     initPWA();
+    startAuthSync();
     startCloudSync();
 
     window.addEventListener('online', () => setSyncState('syncing', 'Reconnecting to Firebase…'));

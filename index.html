@@ -108,13 +108,18 @@
                 <span>Export Backup (JSON)</span>
                 <small>Save all entries to a file</small>
               </button>
-              <button type="button" class="dropdown-item" id="importJsonBtn" role="menuitem">
+              <button type="button" class="dropdown-item owner-only" id="importJsonBtn" role="menuitem">
                 <span>Import Backup (JSON)</span>
                 <small>Restore or merge entries</small>
               </button>
               <button type="button" class="dropdown-item" id="exportMdBtn" role="menuitem">
                 <span>Export Garden (Markdown)</span>
                 <small>Readable .md file for docs</small>
+              </button>
+              <hr class="dropdown-divider" />
+              <button type="button" class="dropdown-item" id="menuAuthBtn" role="menuitem">
+                <span id="menuAuthTitle">Owner Sign In</span>
+                <small id="menuAuthSub">Sign in with Google to edit</small>
               </button>
             </div>
             <input type="file" id="importFileInput" accept=".json,application/json" hidden />
@@ -130,7 +135,7 @@
             </svg>
           </button>
 
-          <button type="button" class="btn btn-primary" id="newEntryBtn">
+          <button type="button" class="btn btn-primary owner-only" id="newEntryBtn">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <line x1="12" y1="5" x2="12" y2="19" />
               <line x1="5" y1="12" x2="19" y2="12" />
@@ -233,7 +238,7 @@
           Capture both <strong>ƒ Functions</strong> (parameters, return values, side effects) and <strong>✦ Concepts</strong> (like arrow functions, scope, or destructuring) as you learn at Scrimba.
           Start notes as <strong>🌱 Seedlings</strong> and tend them until they become <strong>🌳 Evergreen</strong>.
         </p>
-        <div class="empty-actions">
+        <div class="empty-actions owner-only">
           <button type="button" class="btn btn-primary btn-lg" id="emptyNewEntryBtn">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <line x1="12" y1="5" x2="12" y2="19" />
@@ -243,6 +248,11 @@
           </button>
           <button type="button" class="btn btn-subtle" id="seedExampleBtn">
             Preview with a sample entry
+          </button>
+        </div>
+        <div class="empty-actions visitor-only">
+          <button type="button" class="btn btn-subtle" id="emptySignInBtn">
+            Owner Sign In to Plant Entries
           </button>
         </div>
         <div class="field-preview-pills" aria-label="Included entry fields">
@@ -275,17 +285,27 @@
           <span class="sync-dot" aria-hidden="true"></span>
           <span class="sync-text">Connecting to Firebase…</span>
         </span>
+        <button type="button" class="auth-pill" id="footerAuthBtn" title="Sign in as garden owner to add, edit, or delete notes">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+            <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+          </svg>
+          <span id="footerAuthText">Owner Sign In</span>
+        </button>
       </div>
-      <p class="footer-desktop-hint">
+      <p class="footer-desktop-hint owner-only">
         Press <kbd>N</kbd> to plant a note · Press <kbd>/</kbd> to search
+      </p>
+      <p class="footer-desktop-hint visitor-only">
+        Read-only Digital Garden · Press <kbd>/</kbd> to search
       </p>
       <p class="footer-mobile-hint">
         Export backups anytime from Garden Data
       </p>
     </footer>
 
-    <!-- Mobile Floating Action Button (thumb-friendly) -->
-    <button type="button" class="mobile-fab" id="mobileFabBtn" aria-label="Plant a new entry">
+    <!-- Mobile Floating Action Button (thumb-friendly, owner-only) -->
+    <button type="button" class="mobile-fab owner-only" id="mobileFabBtn" aria-label="Plant a new entry">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <line x1="12" y1="5" x2="12" y2="19" />
         <line x1="5" y1="12" x2="19" y2="12" />
@@ -303,7 +323,7 @@
           <button type="button" class="btn btn-ghost btn-sm" id="copyMdEntryBtn" title="Copy this note as Markdown">
             Copy Markdown
           </button>
-          <button type="button" class="btn btn-subtle btn-sm" id="editEntryBtn">Edit</button>
+          <button type="button" class="btn btn-subtle btn-sm owner-only" id="editEntryBtn">Edit</button>
           <button type="button" class="btn btn-icon" id="closeReaderBtn" aria-label="Close note">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <line x1="18" y1="6" x2="6" y2="18" />
@@ -315,7 +335,7 @@
       <div class="drawer-body" id="readerContent"></div>
       <div class="drawer-footer">
         <div class="tending-dates" id="readerDates"></div>
-        <button type="button" class="btn btn-danger-ghost btn-sm" id="deleteEntryBtn">Delete entry</button>
+        <button type="button" class="btn btn-danger-ghost btn-sm owner-only" id="deleteEntryBtn">Delete entry</button>
       </div>
     </article>
   </div>

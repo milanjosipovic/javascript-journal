@@ -1,0 +1,14 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /entries/{entryId} {
+      // Anyone with your link can browse and read your Digital Garden
+      allow read: if true;
+
+      // Only the verified garden owner can create, update, or delete entries
+      allow create, update, delete: if request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == "milan.misho.josipovic@gmail.com";
+    }
+  }
+}

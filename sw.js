@@ -4,7 +4,7 @@
    while letting Firebase Firestore handle its own real-time & IndexedDB sync.
    ========================================================================== */
 
-const CACHE_NAME = 'js-journal-pwa-v1';
+const CACHE_NAME = 'js-journal-pwa-v2';
 
 const APP_SHELL = [
   './',
@@ -46,11 +46,13 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url);
 
-  // Never intercept Firebase / Firestore traffic — Firestore manages its own offline cache
+  // Never intercept Firebase / Auth / Firestore traffic
   if (
+    url.pathname.startsWith('/__/auth/') ||
     url.hostname.includes('firestore.googleapis.com') ||
     url.hostname.includes('firebase') ||
-    url.hostname.includes('googleapis.com') && !url.hostname.includes('fonts.googleapis.com')
+    url.hostname.includes('accounts.google.com') ||
+    (url.hostname.includes('googleapis.com') && !url.hostname.includes('fonts.googleapis.com'))
   ) {
     return;
   }

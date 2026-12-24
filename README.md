@@ -18,22 +18,15 @@ python3 -m http.server 8765
 
 Then open `http://localhost:8765/` in your browser (or deploy the folder to Firebase Hosting, Netlify, or GitHub Pages to access it from your phone!).
 
-## Firebase Cloud Firestore
+## Firebase Cloud Firestore & Security (Owner-Only Editing)
 
 - Configuration lives in [`firebase-db.js`](./firebase-db.js) (`projectId: "javascript-journal"`, collection: `entries`).
-- Offline IndexedDB caching is enabled so notes stay readable even with spotty mobile reception and sync automatically when back online.
-- **Firestore Rules**: If you created your Firestore database in *Production mode*, update *Firebase Console → Firestore Database → Rules* to allow reads/writes to `/entries/{entryId}` (and later add Firebase Auth rules before sharing the URL publicly):
-
-```
-rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
-    match /entries/{entryId} {
-      allow read, write: if true;
-    }
-  }
-}
-```
+- **Public Read-Only Sharing:** Friends can browse, search, filter, read, and copy code without logging in.
+- **Owner-Only Writes:** Only the verified owner Google account (`OWNER_EMAIL` in `firebase-db.js`) can plant, edit, change growth stages, import, or delete entries — enforced both in the UI and server-side by [`firestore.rules`](./firestore.rules).
+- **Setup in Firebase Console:**
+  1. Enable **Google** under *Authentication → Sign-in method*.
+  2. Add your Netlify domain under *Authentication → Settings → Authorized domains*.
+  3. Paste [`firestore.rules`](./firestore.rules) into *Firestore Database → Rules* and publish.
 
 ## What Each Entry Tracks
 
