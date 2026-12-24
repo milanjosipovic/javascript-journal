@@ -41,6 +41,7 @@ import {
     user: null,
     isOwner: false,
     pendingNewAction: false,
+    tagsExpanded: false,
     filters: {
       stage: 'all',
       type: 'all',
@@ -491,23 +492,53 @@ import {
     });
   }
 
+  const COLLAPSED_TAG_LIMIT = 6;
+
   function renderTags() {
-    const tags = getAllTags();
-    if (tags.length === 0) {
+    const allTags = getAllTags();
+    if (allTags.length === 0) {
       dom.tagStrip.hidden = true;
+      dom.tagStrip.classList.remove('is-expanded');
       dom.tagStrip.innerHTML = '';
       return;
     }
 
     dom.tagStrip.hidden = false;
-    const chipsHtml = tags
+
+    // Pin the currently active tag to the front so it's always visible & 1-click clearable
+    const orderedTags = [...allTags];
+    if (state.filters.tag) {
+      const activeIdx = orderedTags.findIndex(([tag]) => tag === state.filters.tag);
+      if (activeIdx > 0) {
+        const [activePair] = orderedTags.splice(activeIdx, 1);
+        orderedTags.unshift(activePair);
+      }
+    }
+
+    const hasOverflow = orderedTags.length > COLLAPSED_TAG_LIMIT;
+    if (!hasOverflow) state.tagsExpanded = false;
+
+    const visibleTags = state.tagsExpanded
+      ? orderedTags
+      : orderedTags.slice(0, COLLAPSED_TAG_LIMIT);
+
+    dom.tagStrip.classList.toggle('is-expanded', state.tagsExpanded);
+
+    const chipsHtml = visibleTags
       .map(([tag, count]) => {
-        const active = state.filters.tag === tag ? ' is-active' : '';
-        return `<button type="button" class="tag-chip${active}" data-tag="${escapeHtml(tag)}">#${escapeHtml(tag)} <span aria-hidden="true">(${count})</span></button>`;
+        const isActive = state.filters.tag === tag;
+        const activeClass = isActive ? ' is-active' : '';
+        const clearMark = isActive ? '<span class="tag-chip-clear" aria-hidden="true">×</span>' : '';
+        return `<button type="button" class="tag-chip${activeClass}" data-tag="${escapeHtml(tag)}" aria-pressed="${isActive}">#${escapeHtml(tag)} <span aria-hidden="true">(${count})</span>${clearMark}</button>`;
       })
       .join('');
 
-    dom.tagStrip.innerHTML = `<span class="tag-strip-label">Tags:</span>${chipsHtml}`;
+    const hiddenCount = orderedTags.length - COLLAPSED_TAG_LIMIT;
+    const toggleHtml = hasOverflow
+      ? `<button type="button" class="tag-toggle-btn" data-toggle-tags aria-expanded="${state.tagsExpanded}">${state.tagsExpanded ? 'Show fewer ▴' : `+ ${hiddenCount} more ▾`}</button>`
+      : '';
+
+    dom.tagStrip.innerHTML = `<span class="tag-strip-label">Tags:</span>${chipsHtml}${toggleHtml}`;
   }
 
   function renderGarden() {
@@ -1484,8 +1515,13 @@ import {
       renderGarden();
     });
 
-    // Tag Filter Clicks
+    // Tag Filter & Expand/Collapse Clicks
     dom.tagStrip.addEventListener('click', (e) => {
+      if (e.target.closest('[data-toggle-tags]')) {
+        state.tagsExpanded = !state.tagsExpanded;
+        renderTags();
+        return;
+      }
       const btn = e.target.closest('[data-tag]');
       if (!btn) return;
       const clicked = btn.dataset.tag;

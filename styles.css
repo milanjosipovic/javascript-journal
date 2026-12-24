@@ -812,21 +812,46 @@ select option {
   opacity: 1;
 }
 
-/* Tag Cloud */
+/* Compact Expandable Tag Strip */
 .tag-strip {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 0.4rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  padding: 0.1rem 0;
+}
+
+.tag-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.tag-strip.is-expanded {
+  flex-wrap: wrap;
+  overflow-x: visible;
+  overflow-y: auto;
+  max-height: 155px;
+  padding: 0.65rem 0.75rem;
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  overscroll-behavior: contain;
 }
 
 .tag-strip-label {
+  flex-shrink: 0;
   font-size: 0.78rem;
   color: var(--text-muted);
-  margin-right: 0.25rem;
+  margin-right: 0.15rem;
 }
 
 .tag-chip {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
   font-family: var(--font-mono);
   font-size: 0.75rem;
   padding: 0.24rem 0.62rem;
@@ -835,6 +860,7 @@ select option {
   background: transparent;
   color: var(--text-secondary);
   cursor: pointer;
+  white-space: nowrap;
   transition: all var(--transition);
 }
 
@@ -847,6 +873,39 @@ select option {
   background: var(--accent-sage);
   border-color: var(--accent-sage);
   color: #fdfcf9;
+}
+
+.tag-chip-clear {
+  margin-left: 0.12rem;
+  font-family: var(--font-sans);
+  font-size: 0.85rem;
+  line-height: 1;
+  opacity: 0.85;
+}
+
+.tag-toggle-btn {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-family: var(--font-sans);
+  font-size: 0.76rem;
+  font-weight: 500;
+  padding: 0.25rem 0.68rem;
+  border-radius: var(--radius-pill);
+  border: 1px dashed var(--border-strong);
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all var(--transition);
+}
+
+.tag-toggle-btn:hover {
+  border-style: solid;
+  border-color: var(--accent-sage);
+  background: var(--accent-sage-soft);
+  color: var(--accent-sage-text);
 }
 
 [data-theme="dark"] .tag-chip.is-active {

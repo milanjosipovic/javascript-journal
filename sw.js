@@ -4,7 +4,7 @@
    while letting Firebase Firestore handle its own real-time & IndexedDB sync.
    ========================================================================== */
 
-const CACHE_NAME = 'js-journal-pwa-v2';
+const CACHE_NAME = 'js-journal-pwa-v3';
 
 const APP_SHELL = [
   './',
